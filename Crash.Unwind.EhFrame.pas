@@ -1,4 +1,7 @@
 ﻿unit Crash.Unwind.EhFrame;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Function lookup through the .eh_frame_hdr search table of the loaded ELF
   modules: which function (FDE) holds a code address and where it starts.

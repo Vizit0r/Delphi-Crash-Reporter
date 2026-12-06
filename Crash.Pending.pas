@@ -1,4 +1,7 @@
 ﻿unit Crash.Pending;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Durable delivery marker helpers for Crash .el reports and .elp packages
   (a zip of BugReport.el plus host-supplied attachments).

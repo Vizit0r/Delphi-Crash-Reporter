@@ -1,4 +1,7 @@
 ﻿unit Crash.ELFormat;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { EurekaLog .el text-format writer.
 

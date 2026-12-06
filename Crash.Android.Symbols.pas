@@ -1,4 +1,7 @@
 ﻿unit Crash.Android.Symbols;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { On-device function-name resolution for Android from a .gosym side-file.
 

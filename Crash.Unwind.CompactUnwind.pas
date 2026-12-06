@@ -1,4 +1,7 @@
 ﻿unit Crash.Unwind.CompactUnwind;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Lookup through the Mach-O __unwind_info section (Apple compact unwind): the
   32-bit compact encoding of the code at an address and where its entry

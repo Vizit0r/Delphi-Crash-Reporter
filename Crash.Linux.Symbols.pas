@@ -1,4 +1,7 @@
 ﻿unit Crash.Linux.Symbols;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Linux function-name resolution from a .gosym side-file.
 

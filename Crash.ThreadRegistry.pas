@@ -1,4 +1,7 @@
 ﻿unit Crash.ThreadRegistry;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Calm-path registry of application threads that asked for crash coverage
   (TCrashReporter.RegisterCurrentThread), and the extended-thread collector

@@ -1,4 +1,7 @@
 ﻿unit Crash.MacOS.Symbols;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { macOS-only Pascal symbol resolution from Mach-O LC_SYMTAB.
 

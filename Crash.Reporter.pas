@@ -1,4 +1,7 @@
 ﻿unit Crash.Reporter;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Public orchestrator of the Crash Reporter library.
 

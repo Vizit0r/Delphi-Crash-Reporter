@@ -1,4 +1,7 @@
 ﻿unit Crash.SymbolFile;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Reader of the .gosym side-file: an offline address -> function-name map for a
   stripped ELF image.

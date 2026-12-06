@@ -1,4 +1,7 @@
 ﻿unit Crash.Freeze;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Main-thread freeze (hang) detector - the EurekaLog "anti-freeze" analogue
   for POSIX targets.

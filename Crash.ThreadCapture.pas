@@ -1,4 +1,7 @@
 ﻿unit Crash.ThreadCapture;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Process-wide POSIX service for taking a raw stack snapshot of an explicitly
   registered application thread.

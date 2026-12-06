@@ -1,4 +1,7 @@
 ﻿unit Crash.ThreadCapture.CallSite;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { What the registered-thread sampler knows about code on the calm path:
   which addresses are executable, whether a stack value is a real return

@@ -1,4 +1,7 @@
 ﻿unit Crash.RawFallback;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Async-signal-safe raw hardware-fault fallback.
 

@@ -1,4 +1,7 @@
 ﻿unit Crash.Dialog.FMX;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Modal FMX dialog for non-fatal exception reports (csOnException / csAcquired /
   csHandled).

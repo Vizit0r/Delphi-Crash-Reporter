@@ -1,4 +1,7 @@
 ﻿unit Crash.Demangle;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 { Part of the Crash Reporter library - standalone, EurekaLog-compatible
   crash/exception reporting for Delphi cross-platform targets.
 

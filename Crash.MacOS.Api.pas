@@ -1,4 +1,7 @@
 ﻿unit Crash.MacOS.Api;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 { Partial translations of some Mach-O related kernel headers.
 
   Part of the Crash Reporter library - standalone, EurekaLog-compatible

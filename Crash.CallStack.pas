@@ -1,4 +1,7 @@
 ﻿unit Crash.CallStack;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 { Exception capture engine: installs the Delphi RTL exception hooks
   (ExceptProc / ExceptionAcquired / Exception.GetExceptionStackInfoProc) and,
   on an unhandled exception, builds a TCrashReport (message + fault location +
@@ -300,8 +303,6 @@ uses
   Crash.MacOS.Symbols,   // LC_SYMTAB name adoption (no-op off macOS)
   Crash.Android.Symbols, // .gosym name resolution (no-op off Android)
   Crash.Linux.Symbols;   // .gosym name resolution (no-op off Linux)
-
-{$RANGECHECKS OFF}
 
 { TCrashStackEntry }
 

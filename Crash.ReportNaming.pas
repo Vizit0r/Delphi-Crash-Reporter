@@ -1,4 +1,7 @@
 ﻿unit Crash.ReportNaming;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Names and identity fields of a report: the executable base name and
   platform tag, the filtered Application/1.4 parameter line, report file-name

@@ -1,4 +1,7 @@
 ﻿unit Crash.Breadcrumbs;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Bounded, framework-agnostic breadcrumb storage for crash reports.
 

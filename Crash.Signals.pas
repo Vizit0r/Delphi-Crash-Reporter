@@ -1,4 +1,7 @@
 ﻿unit Crash.Signals;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { POSIX signal-based CPU snapshot for hardware exceptions (SIGSEGV/SIGFPE/SIGILL/SIGBUS).
 

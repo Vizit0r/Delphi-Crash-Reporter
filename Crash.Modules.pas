@@ -1,4 +1,7 @@
 ﻿unit Crash.Modules;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Enumerates loaded modules (shared libs + main exe) for the .el "Modules"
   section, byte-perfect with EurekaLog TEurekaModulesFormatter layout

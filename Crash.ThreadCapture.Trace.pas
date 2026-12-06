@@ -1,4 +1,7 @@
 ﻿unit Crash.ThreadCapture.Trace;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Turns the raw payload the capture signal handler leaves in a slot into a
   call-stack trace: the exact IP, the ARM64 link-register caller when it is

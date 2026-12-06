@@ -1,4 +1,7 @@
 ﻿unit Crash.RawRecovery;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Startup recovery of committed raw fallback slots: a previous process that
   died before it could write a full .el left a binary block (registers, IP,

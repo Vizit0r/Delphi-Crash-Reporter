@@ -1,4 +1,7 @@
 ﻿unit Crash.MacOS.MachExc;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { macOS Mach exception handler - captures CPU registers on hardware faults.
 

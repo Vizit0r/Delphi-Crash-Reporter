@@ -1,4 +1,7 @@
 ﻿unit Crash.Restart;
+// Crash-path unit: no range/overflow checks, whatever the host project enables.
+{$R-}
+{$Q-}
 
 { Process restart for the freeze path: the notice file a restarting instance
   leaves for its next boot, the environment loop-guard mark, and the spawn of
