@@ -19,7 +19,11 @@
 //    A6  a stop of the WHOLE process (the watchdog overslept the timeout) is a
 //        grace, not a freeze; A6b - after such a pause the detector still
 //        catches an episode; A6c - pings from another thread (a host UI
-//        timer) do not mask a freeze of the watched thread
+//        timer) do not mask a freeze of the watched thread; A6d - a stop
+//        SHORTER than the timeout is credited (no report for a block that
+//        only crosses the timeout together with it), A6e - the credit ends
+//        with the next ping, A6f - a freeze that still happens names the
+//        stopped span in its message
 //    A5  a host-owned signal is never taken: Linux/Android - the detector arms on the
 //        next free one (the foreign handler survives, Shutdown returns SIG_DFL
 //        to the signal it took), macOS - an occupied SIGUSR2 is a diagnosed
@@ -117,6 +121,7 @@ const
   C_BLOCK_MS   = 4000; // artificial block (> timeout + watchdog quantum)
   C_POLL_MS    = 5000; // ceiling for waiting on asynchronous observables
   C_STALL_MS   = 3000; // A6: added to the watchdog's sleep (> timeout)
+  C_SHORT_STALL_MS = 1100; // A6d/A6f: a stop shorter than the timeout (>= STALL_MIN_MS)
   {$IF Defined(ANDROID)}
   C_BIN_DIR    = '/system/bin/';
   {$ELSE}
@@ -977,6 +982,56 @@ begin
         Progress.Info('A6c watchdog: ' + CrashFreezeTestStateText);
       Progress.Account(StepOk,
         'A6c: pings from another thread do not mask the watched thread''s freeze');
+
+      // A6d: a stop shorter than the timeout. The 2200 ms block is a freeze on
+      // its own (> timeout + quantum) but not once the 1100 ms stop is taken
+      // out of it (1100 < timeout).
+      TCrashFreeze.OnCapture :=
+        procedure(const AReport: TCrashReport; const AFrozenForMS: Int64)
+        begin
+          GCapturedReport := AReport;
+          GCapturedForMS := AFrozenForMS;
+          TInterlocked.Exchange(GCapturedFlag, 1);
+        end;
+      TCrashFreeze.Ping;
+      Sleep(600);
+      TInterlocked.Exchange(GCapturedFlag, 0);
+      TCrashFreeze.Ping;
+      CrashFreezeTestStallWatchdogOnce(C_SHORT_STALL_MS);
+      FreezeBeacon_BusyBlock(2200);
+      TCrashFreeze.Ping;
+      Sleep(600);
+      TCrashFreeze.Ping;
+      StepOk := not FlagIsSet(GCapturedFlag);
+      if not StepOk then
+        Progress.Info('A6d watchdog: ' + CrashFreezeTestStateText);
+      Progress.Account(StepOk,
+        'A6d: a whole-process stop shorter than the timeout is not counted as a freeze');
+
+      // A6e: the credit belongs to the silence it was earned in - the same
+      // block without a stop is a freeze again.
+      TCrashFreeze.Ping;
+      Sleep(600);
+      TInterlocked.Exchange(GCapturedFlag, 0);
+      TCrashFreeze.Ping;
+      FreezeBeacon_BusyBlock(2200);
+      Progress.Account(WaitForFlag(GCapturedFlag, C_POLL_MS),
+        'A6e: the stop credit ends with the next ping');
+
+      // A6f: a block long enough to freeze despite the stop is reported, and
+      // the message names the stopped span.
+      TCrashFreeze.Ping;
+      Sleep(600);
+      TInterlocked.Exchange(GCapturedFlag, 0);
+      TCrashFreeze.Ping;
+      CrashFreezeTestStallWatchdogOnce(C_SHORT_STALL_MS);
+      FreezeBeacon_BusyBlock(C_BLOCK_MS);
+      StepOk := WaitForFlag(GCapturedFlag, C_POLL_MS) and
+        (Pos('whole process was stopped', GCapturedReport.ExceptionMessage) > 0);
+      if not StepOk then
+        Progress.Info('A6f message: ' + GCapturedReport.ExceptionMessage);
+      Progress.Account(StepOk,
+        'A6f: a freeze report names the whole-process stop inside its span');
       TCrashFreeze.Shutdown;
 
       // A5: coexistence with another process-wide handler. When the host owns

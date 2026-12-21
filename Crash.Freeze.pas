@@ -40,7 +40,10 @@
       the process as a whole was stopped (SIGSTOP, cgroup freezer / docker
       pause, a paused VM) - the monotonic clock ran on, but no thread could
       ping. That span is a grace, not a freeze: the watched thread gets a full
-      timeout from the wake-up to ping again.
+      timeout from the wake-up to ping again. A shorter whole-process stop
+      (the watchdog overslept by STALL_MIN_MS or more) is credited instead:
+      it does not count towards the watched thread's silence, and the report
+      states how much of the frozen span was such a stop.
 
   Scope:
     - Linux x86-64. The capture signal is the FIRST FREE realtime signal in
@@ -180,6 +183,7 @@ const
   CHECK_QUANTUM_MS     = 250;  // watchdog poll period (detection latency <= timeout + quantum)
   MIN_TIMEOUT_MS       = 1000;
   MAX_EPISODES_PER_RUN = 5;    // report-noise cap; later episodes are detected but silent
+  STALL_MIN_MS         = 1000; // watchdog oversleep that counts as a whole-process stop
 
 var
   GWatchedCapture: TCrashThreadCaptureHandle = nil;
@@ -200,12 +204,12 @@ type
   TFreezeWatchdog = class(TThread)
   private
     FEpisodes: Integer;
-    function CaptureAndReport(const AFrozenForMS: Int64): Boolean;
+    function CaptureAndReport(const AFrozenForMS, AStalledMS: Int64): Boolean;
   protected
     procedure Execute; override;
   end;
 
-function TFreezeWatchdog.CaptureAndReport(const AFrozenForMS: Int64): Boolean;
+function TFreezeWatchdog.CaptureAndReport(const AFrozenForMS, AStalledMS: Int64): Boolean;
 // False = the report gate is busy (an exception report is in flight) - the
 // caller retries on the next quantum without starting an episode.
 var
@@ -241,6 +245,9 @@ begin
     Report.ExceptionMessage := Format(
       'The application seems to be frozen: no heartbeat from the watched (main) thread for %d ms (timeout: %d ms)',
       [AFrozenForMS, GTimeoutMS]);
+    if AStalledMS > 0 then
+      Report.ExceptionMessage := Report.ExceptionMessage + Format(
+        '; the whole process was stopped for %d ms of that span (not counted)', [AStalledMS]);
     Report.Source := csAcquired; // the process stays alive (report-only detector)
     Report.PrimaryCaptureDiagnostics :=
       CrashThreadCaptureFormatDiagnostics(UInt64(MainThreadID), Trace);
@@ -281,12 +288,15 @@ end;
 procedure TFreezeWatchdog.Execute;
 var
   Now64, SleepStart, LastPing, LastAlive, GraceMark, EpisodeStart: Int64;
+  Overslept, StallCredit, CreditPing: Int64;
   InEpisode, Suppressed: Boolean;
   ExternalProbe: TFunc<Boolean>;
 begin
   NameThreadForDebugging('CrashFreezeWatchdog');
   GraceMark := 0;
   EpisodeStart := 0;
+  StallCredit := 0;
+  CreditPing := 0;
   InEpisode := False;
   while not Terminated do
   begin
@@ -317,6 +327,17 @@ begin
     if (Now64 - SleepStart) >= GTimeoutMS then
       GraceMark := Now64;
 
+    // Shorter whole-process stops since the last ping are credited to the
+    // watched thread: its silence through them is not its own.
+    if LastPing <> CreditPing then
+    begin
+      CreditPing := LastPing;
+      StallCredit := 0;
+    end;
+    Overslept := (Now64 - SleepStart) - CHECK_QUANTUM_MS;
+    if Overslept >= STALL_MIN_MS then
+      Inc(StallCredit, Overslept);
+
     Suppressed := (TInterlocked.CompareExchange(GSuppress, 0, 0) > 0) or
                   (TInterlocked.CompareExchange(GSuspended, 0, 0) <> 0);
     if not Suppressed then
@@ -346,7 +367,7 @@ begin
       Continue;
     end;
 
-    LastAlive := Max(LastPing, GraceMark);
+    LastAlive := Max(LastPing + StallCredit, GraceMark);
     if (Now64 - LastAlive) < GTimeoutMS then
     begin
       {$IFDEF AUTOTESTS}
@@ -373,7 +394,7 @@ begin
     end;
     // Busy report gate (an exception report is in flight) = retry on the next
     // quantum, the freeze is not going anywhere.
-    if not CaptureAndReport(Now64 - LastPing) then
+    if not CaptureAndReport(Now64 - LastPing, StallCredit) then
     begin
       {$IFDEF AUTOTESTS}
       TInterlocked.Exchange(GTestLastSkip, 7);
